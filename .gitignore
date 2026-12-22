@@ -12,3 +12,4 @@ udin-register-data.json
 *~
 .idea/
 .vscode/
+.tmp/
