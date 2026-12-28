@@ -63,6 +63,12 @@ const (
 	DefaultWarnDays = 10
 )
 
+// staleEFilingWindow is a saved window still at the 2020 figure: 15 days, or 16
+// under the alternative reading of how to count them.
+func staleEFilingWindow(days int) bool {
+	return days == OldEFilingWindowDays || days == OldEFilingWindowDays+1
+}
+
 // EFiling60KnownBy is the earliest date a source we read gives 60 days for the
 // e-filing update. A submission before it may have had only 15 days.
 var EFiling60KnownBy = MustDate(2024, 7, 2)

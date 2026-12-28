@@ -253,6 +253,7 @@
     if (entry.eFilingSubmittedOn) {
       lines.push(["Submitted on the e-filing portal", pretty(entry.eFilingSubmittedOn)]);
       lines.push(["E-filing update deadline", pretty(a.eFilingDeadline)]);
+      if (a.generationDeadline && a.generationDeadline !== a.deadline) lines.push(["UDIN generation deadline", pretty(a.generationDeadline)]);
     }
     if (a.revokeBy) {
       lines.push(["Revocable on the portal", (a.revokeExact ? "until " : "until no later than ") + pretty(a.revokeBy) +

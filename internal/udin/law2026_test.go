@@ -59,3 +59,54 @@ func TestBothSetsOfFormNamesAreOffered(t *testing.T) {
 		}
 	}
 }
+
+func flagged(a Assessment, code string) *Finding {
+	for i := range a.Flags {
+		if a.Flags[i].Code == code {
+			return &a.Flags[i]
+		}
+	}
+	return nil
+}
+
+// Review: a register still on the old 15 days, signed 15 Nov 2026 and uploaded
+// 16 Nov 2026, seen on 29 Dec 2026. The e-filing clock (16 Nov + 15 = 1 Dec)
+// has shut, but a UDIN can still be generated until 15 Nov + 59 = 13 Jan 2027:
+// the next step must not say it cannot, and the row must say why it is shut.
+func TestStaleWindowIsNamedWhereItDecides(t *testing.T) {
+	e := assessEntry()
+	e.SignedOn, e.EFilingSubmittedOn = MustDate(2026, 11, 15), MustDate(2026, 11, 16)
+	old := DefaultSettings()
+	old.EFilingWindowDays = OldEFilingWindowDays
+	asOf := MustDate(2026, 12, 29)
+
+	a := Assess(e, old, asOf)
+	if a.Stage != StageOverdue || a.DeadlineRule != RuleEFiling || a.EFilingDeadline.String() != "2026-12-01" || a.GenerationDeadline.String() != "2027-01-13" {
+		t.Fatalf("with 15 days: %+v", a)
+	}
+	if strings.Contains(a.NextStep, "cannot be generated") || !strings.Contains(a.NextStep, "13 Jan 2027") {
+		t.Errorf("the generation window is still open: %q", a.NextStep)
+	}
+	if f := flagged(a, "efiling-window-stale"); f == nil || !strings.Contains(f.Message, "15 Jan 2027") {
+		t.Errorf("the stale 15 must be named on the entry, with the 60-day date: %+v", a.Flags)
+	}
+	if flagged(a, "efiling-old-window") != nil {
+		t.Error("an upload after July 2024 is not an old upload")
+	}
+
+	a = Assess(e, DefaultSettings(), asOf)
+	if a.Stage != StageAwaiting || a.DaysLeft != 15 || flagged(a, "efiling-window-stale") != nil {
+		t.Errorf("with 60 days: 15 days left to 13 Jan 2027 and no stale flag: %+v", a)
+	}
+
+	// Past the generation deadline too: the old advice stands.
+	if a = Assess(e, old, MustDate(2027, 1, 14)); !strings.Contains(a.NextStep, "cannot be generated") {
+		t.Errorf("both clocks shut: %q", a.NextStep)
+	}
+
+	// An upload before 2 July 2024 under a saved 15 gets neither notice: 15 may be right for it.
+	e.SignedOn, e.EFilingSubmittedOn = MustDate(2024, 6, 10), MustDate(2024, 6, 12)
+	if a = Assess(e, old, asOf); flagged(a, "efiling-old-window") != nil || flagged(a, "efiling-window-stale") != nil {
+		t.Errorf("a 2024 upload judged at 15 days: %+v", a.Flags)
+	}
+}

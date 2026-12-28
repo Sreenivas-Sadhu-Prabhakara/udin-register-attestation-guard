@@ -131,12 +131,22 @@ func Assess(e Entry, settings Settings, asOf Date) Assessment {
 	}
 
 	a.Flags = append(a.Flags, recordFlags(e, s)...)
-	if !e.EFilingSubmittedOn.IsZero() && e.EFilingSubmittedOn.Before(EFiling60KnownBy) {
+	switch uploaded := e.EFilingSubmittedOn; {
+	case uploaded.IsZero():
+	case uploaded.Before(EFiling60KnownBy) && s.EFilingWindowDays > OldEFilingWindowDays:
 		a.Flags = append(a.Flags, Finding{
 			Code:     "efiling-old-window",
 			Severity: SeverityNotice,
 			Message: fmt.Sprintf("Uploaded on %s, before %s: the portal may then have allowed only %d days to update the UDIN (CBDT press release, 26 November 2020), not the %d now applied. The day it changed was not found.",
-				e.EFilingSubmittedOn.Pretty(), EFiling60KnownBy.Pretty(), OldEFilingWindowDays, s.EFilingWindowDays),
+				uploaded.Pretty(), EFiling60KnownBy.Pretty(), OldEFilingWindowDays, s.EFilingWindowDays),
+		})
+	case !uploaded.Before(EFiling60KnownBy) && staleEFilingWindow(s.EFilingWindowDays) && a.DeadlineRule == RuleEFiling:
+		// The old default was written into every register file, so it is rarely a choice: say so where it decides the verdict.
+		a.Flags = append(a.Flags, Finding{
+			Code:     "efiling-window-stale",
+			Severity: SeverityWarn,
+			Message: fmt.Sprintf("This deadline uses the e-filing update window in Settings, %d days, which comes from the CBDT press release of 26 November 2020 and was this tool's default. ICAI's UDIN FAQs (4th edition, updated 2 July 2024) give %d days from upload, which puts the update deadline at %s. Change it under Settings.",
+				s.EFilingWindowDays, DefaultEFilingWindowDays, EFilingDeadline(uploaded, DefaultEFilingWindowDays).Pretty()),
 		})
 	}
 
@@ -182,6 +192,10 @@ func Assess(e Entry, settings Settings, asOf Date) Assessment {
 		a.Stage = StageOverdue
 		a.Headline = fmt.Sprintf("No UDIN, and the window shut %s ago", days(-a.DaysLeft))
 		a.NextStep = "Take this to the UDIN Directorate: a UDIN cannot be generated for this signing date any more. Record here what was done."
+		if a.DeadlineRule == RuleEFiling && !asOf.After(a.GenerationDeadline) {
+			a.NextStep = fmt.Sprintf("The e-filing update window shut on %s, so the uploaded form is treated as invalid. A UDIN can still be generated until %s: generate it, and take advice on filing the form again.",
+				a.EFilingDeadline.Pretty(), a.GenerationDeadline.Pretty())
+		}
 
 	default:
 		a.Stage = StageAwaiting

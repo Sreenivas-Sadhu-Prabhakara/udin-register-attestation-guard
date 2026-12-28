@@ -91,7 +91,8 @@ type Entry struct {
 	Figures []Figure `json:"figures"`
 
 	// EFilingSubmittedOn is the date the document was submitted on the
-	// income-tax e-filing portal, if it was. It starts the shorter CBDT clock.
+	// income-tax e-filing portal, if it was. It starts the e-filing UDIN update
+	// clock (60 days from upload, see DefaultEFilingWindowDays).
 	EFilingSubmittedOn Date `json:"eFilingSubmittedOn"`
 
 	// InCirculation records that the signed document has gone out — to the
