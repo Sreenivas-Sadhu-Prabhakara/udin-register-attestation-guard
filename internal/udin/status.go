@@ -131,6 +131,14 @@ func Assess(e Entry, settings Settings, asOf Date) Assessment {
 	}
 
 	a.Flags = append(a.Flags, recordFlags(e, s)...)
+	if !e.EFilingSubmittedOn.IsZero() && e.EFilingSubmittedOn.Before(EFiling60KnownBy) {
+		a.Flags = append(a.Flags, Finding{
+			Code:     "efiling-old-window",
+			Severity: SeverityNotice,
+			Message: fmt.Sprintf("Uploaded on %s, before %s: the portal may then have allowed only %d days to update the UDIN (CBDT press release, 26 November 2020), not the %d now applied. The day it changed was not found.",
+				e.EFilingSubmittedOn.Pretty(), EFiling60KnownBy.Pretty(), OldEFilingWindowDays, s.EFilingWindowDays),
+		})
+	}
 
 	switch {
 	case e.Revoked():
@@ -193,10 +201,10 @@ func Assess(e Entry, settings Settings, asOf Date) Assessment {
 }
 
 // effectiveDeadline picks the clock that binds. A tax audit report uploaded to
-// the e-filing portal without its UDIN has fifteen days from submission, which
-// almost always runs out well before the sixty days from signing — and the
-// consequence there is harder than a reprimand: the uploaded report is treated
-// as an invalid submission.
+// the e-filing portal without its UDIN has sixty days from the upload, which
+// ends after the sixty days from signing, so the signing clock binds unless the
+// firm has set a shorter e-filing window. Both are shown, because missing the
+// e-filing one means the uploaded report is treated as an invalid submission.
 func effectiveDeadline(generation, efiling Date) (Date, string) {
 	switch {
 	case generation.IsZero() && efiling.IsZero():

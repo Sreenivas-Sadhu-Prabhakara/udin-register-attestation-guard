@@ -27,17 +27,24 @@ const (
 	// period, the member must provide it then.
 	DefaultGenerationWindowDays = 60
 
-	// DefaultEFilingWindowDays is the separate, shorter clock that applies to
-	// a document submitted on the income-tax e-filing portal before its UDIN
+	// DefaultEFilingWindowDays is the separate clock that applies to a
+	// document uploaded on the income-tax e-filing portal before its UDIN
 	// existed.
 	//
-	// Source: CBDT press release on the e-filing portal's integration with
-	// ICAI for UDIN validation — where a chartered accountant could not
-	// generate the UDIN before submission, the portal permits submission
-	// subject to the UDIN being updated against the form within 15 calendar
-	// days from the date of submission; if it is not, the uploaded report or
-	// certificate is treated as an invalid submission.
-	DefaultEFilingWindowDays = 15
+	// Source: ICAI, FAQs on UDIN, 4th edition (updated 2 July 2024), Q55 and
+	// Q60 — the UDIN must be updated against the uploaded form within 60
+	// calendar days of uploading, otherwise the form is treated as invalid.
+	// https://icai-call-sahayata.icai.org/wp-content/uploads/2025/03/FAQs-on-UDIN-4th-Edition-Final-02-02-24-2-NI.pdf
+	// Since the upload can never be before signing, this clock now ends after
+	// the 60 days from signing: the generation window is the one that binds
+	// unless a firm sets a shorter figure.
+	DefaultEFilingWindowDays = 60
+
+	// OldEFilingWindowDays is the figure this window had before: 15 calendar
+	// days from submission, CBDT press release of 26 November 2020. It was
+	// this tool's default until 28 December 2026. The day the portal moved to
+	// 60 was not found; 60 is in ICAI's text by 2 July 2024 (EFiling60KnownBy).
+	OldEFilingWindowDays = 15
 
 	// DefaultRevocationWindowHours is how long a generated UDIN can be
 	// revoked on the portal.
@@ -56,11 +63,15 @@ const (
 	DefaultWarnDays = 10
 )
 
+// EFiling60KnownBy is the earliest date a source we read gives 60 days for the
+// e-filing update. A submission before it may have had only 15 days.
+var EFiling60KnownBy = MustDate(2024, 7, 2)
+
 // Sources for the three windows, shown in the interface next to the settings so
 // a user can see what each number rests on before changing it.
 const (
 	GenerationWindowSource = "ICAI announcement of 17 September 2021 (Council, 405th meeting): 60 days from the date of signing, replacing 15 days."
-	EFilingWindowSource    = "CBDT press release on UDIN validation at the income-tax e-filing portal: 15 calendar days from the date of form submission."
+	EFilingWindowSource    = "ICAI FAQs on UDIN, 4th edition (updated 2 July 2024), Q55 and Q60: 60 calendar days from uploading the form on the income-tax e-filing portal, otherwise the form is treated as invalid. The upload day is counted as day 0 (uploaded 29 September, update by 28 November); finish a day early. Before that the CBDT press release of 26 November 2020 allowed 15 days; the date of the change was not found."
 	RevocationWindowSource = "ICAI announcement of 23 June 2023 (Council, 420th meeting): revocation possible only within 48 hours of generation."
 	CountingSource         = "ICAI FAQ on UDIN: both the date of signing and the date of generation are included in the time allowed."
 )
@@ -160,18 +171,17 @@ func WithinWindow(signedOn, generatedOn Date, windowDays int) bool {
 }
 
 // EFilingDeadline is the last day to update a UDIN against a form already
-// submitted on the income-tax e-filing portal.
+// uploaded on the income-tax e-filing portal.
 //
-// The CBDT press release says "within 15 calendar days from the date of form
-// submission" and does not say whether the submission date itself counts. This
-// register counts it, which is the earlier of the two readings and therefore
-// the safe one. A firm that has confirmed the other reading on the portal can
-// set the window to 16 days instead.
+// ICAI's FAQ says "within 60 calendar days of uploading" without saying whether
+// the upload day counts. The upload day is day 0 here, as in the 2026 worked
+// example the audit of 22 December 2026 cites (29 September plus 60 is 28
+// November), and the interface advises finishing a day early.
 func EFilingDeadline(submittedOn Date, windowDays int) Date {
 	if submittedOn.IsZero() || windowDays < 1 {
 		return Date{}
 	}
-	return submittedOn.AddDays(windowDays - 1)
+	return submittedOn.AddDays(windowDays)
 }
 
 // RevocationDeadline is the moment the portal stops accepting a revocation of a

@@ -123,9 +123,16 @@ func (f FinYear) Contains(d Date) bool {
 // FY 2025-26 is assessed in AY 2026-27. Tax audit forms and several UDIN
 // categories are keyed by assessment year rather than financial year, and
 // transposing the two is one of the easier mistakes to make on the portal.
+//
+// The Income-tax Act, 2025 has no assessment year: from 1 April 2026 the year
+// is the "tax year", the same twelve months as the financial year. For FY
+// 2026-27 onwards this returns "tax year 2026-27" instead.
 func (f FinYear) AssessmentYear() string {
 	if f.IsZero() {
 		return ""
+	}
+	if f.start >= 2026 {
+		return "tax year " + f.Label()
 	}
 	return fmt.Sprintf("%04d-%02d", f.start+1, (f.start+2)%100)
 }

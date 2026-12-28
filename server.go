@@ -65,6 +65,7 @@ func (s *Server) routes() {
 type reference struct {
 	GenerationWindowDays  int    `json:"generationWindowDays"`
 	EFilingWindowDays     int    `json:"eFilingWindowDays"`
+	OldEFilingWindowDays  int    `json:"oldEFilingWindowDays"`
 	RevocationWindowHours int    `json:"revocationWindowHours"`
 	WarnDays              int    `json:"warnDays"`
 	GenerationSource      string `json:"generationSource"`
@@ -88,6 +89,7 @@ func referenceValues() reference {
 	return reference{
 		GenerationWindowDays:  defaults.GenerationWindowDays,
 		EFilingWindowDays:     defaults.EFilingWindowDays,
+		OldEFilingWindowDays:  udin.OldEFilingWindowDays,
 		RevocationWindowHours: defaults.RevocationWindowHours,
 		WarnDays:              defaults.WarnDays,
 		GenerationSource:      udin.GenerationWindowSource,

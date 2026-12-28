@@ -47,7 +47,7 @@
         <li>Counts the generation window from the date of signing and shows what is outstanding: signed with no UDIN, approaching the deadline, and past it.</li>
         <li>Checks the shape of a UDIN as it is entered, and cross-checks it against the document: a number generated under another member's membership number, or in a year the window never reached, is flagged.</li>
         <li>Keeps revoked numbers in the register, with the reason, the replacement number and whether the document has been taken back — and says plainly when a document is still in circulation under a revoked UDIN.</li>
-        <li>Runs the second, shorter clock as well: a document submitted on the income-tax e-filing portal before its UDIN existed has to have the UDIN updated there within 15 calendar days, and that deadline usually falls long before the sixty days from signing.</li>
+        <li>Runs the second clock as well: a document uploaded on the income-tax e-filing portal before its UDIN existed has to have the UDIN updated there within 60 calendar days of the upload, or it is treated as invalid. Both clocks must be met; the register shows both and uses whichever ends first.</li>
         <li>Exports the whole register as CSV, revoked and missing entries included, which is what "produce your UDIN register" means in practice.</li>
       </ul>
 
@@ -64,7 +64,8 @@
       </ul>
       <p>A UDIN is to be generated <strong>at the time of signing</strong>. Where that did not happen, the ICAI announcement of <strong>17 September 2021</strong> — the Council's decision at its 405th meeting — allows it to be generated within <strong>60 days</strong> of signing, in place of the 15 days that applied before, aligning the window with SQC 1 and SA 230 on assembly of the audit file. The FAQ on UDIN is explicit that <strong>both the date of signing and the date of generation count towards those sixty days</strong>: a document signed on 1 January 2024 had until 29 February 2024, not 1 March. Where a regulator or other stakeholder needs the UDIN on signing or inside a shorter period, the member provides it then.</p>
       <p>A generated UDIN can be <strong>revoked on the portal only within 48 hours</strong> of generation, per the announcement of 23 June 2023 following the Council's 420th meeting. After that the portal tells anyone verifying the number that it can no longer be revoked; a member who missed the window generates a fresh UDIN inside the generation window instead, and a revoked UDIN cannot be generated again against the old signing date beyond that window.</p>
-      <p>Separately, the CBDT's press release on the e-filing portal's integration with ICAI states that where a chartered accountant could not generate a UDIN before submitting a form, the portal permits the submission subject to the UDIN being updated against that form <strong>within 15 calendar days</strong> of submission; if it is not, the uploaded report or certificate is treated as an invalid submission.</p>
+      <p>Separately, where a chartered accountant uploads a report or certificate on the income-tax e-filing portal before generating its UDIN, the UDIN must be updated against that form <strong>within 60 calendar days of uploading</strong>; if it is not, the form is treated as invalid (ICAI, FAQs on UDIN, 4th edition, updated 2 July 2024, Q55 and Q60). This tool counts the upload day as day 0 — uploaded 29 September, update by 28 November — so finish a day early. The figure was 15 days under the CBDT press release of 26 November 2020; the day it changed was not found, and an entry uploaded before 2 July 2024 is marked to say so.</p>
+      <p>Income-tax form names changed with the Income-tax Rules, 2026: Form 146 replaces 15CB for payments from 1 April 2026, and Forms 26 (tax audit, was 3CA/3CB-3CD), 112 (trust audit, was 10B/10BB) and 66 (MAT, was 29B) apply from tax year 2026-27, while reports for FY 2025-26 and earlier keep the old names. The portal matches a UDIN against the form number, so the tool suggests both sets, labelled by period.</p>
       <p>What is at stake: not generating a UDIN where it is mandatory amounts to non-adherence to a Council decision, and the FAQ states that it may attract disciplinary proceedings under the Second Schedule, Part II of the Chartered Accountants Act, 1949.</p>
 
       <h2>Install &amp; run</h2>
@@ -110,7 +111,7 @@ http://127.0.0.1:8080</code></pre>
         </div>
         <div class="feat">
           <h3>Two clocks, not one</h3>
-          <p>The 60 days from signing, and the 15 days from an e-filing submission. The register shows whichever binds first and names the rule it came from.</p>
+          <p>The 60 days from signing, and the 60 days from an e-filing upload. The register shows both, uses whichever binds first and names the rule it came from.</p>
         </div>
         <div class="feat">
           <h3>Shape check on a UDIN</h3>
@@ -130,7 +131,7 @@ http://127.0.0.1:8080</code></pre>
         </div>
         <div class="feat">
           <h3>Windows you can change</h3>
-          <p>60 days, 15 days, 48 hours and the early-warning period are settings, each shown beside the announcement it comes from, because council decisions change.</p>
+          <p>The two 60-day windows, 48 hours and the early-warning period are settings, each shown beside the announcement it comes from, because council decisions change.</p>
         </div>
       </div>
 
@@ -144,7 +145,7 @@ http://127.0.0.1:8080</code></pre>
         <ul>
           <li><strong>60 days</strong> — generation window from the date of signing. ICAI announcement of 17 September 2021 (Council, 405th meeting), replacing 15 days.</li>
           <li><strong>Both ends counted</strong> — the FAQ on UDIN states that the date of signing and the date of generation are both included in the time allowed, so the deadline is the signing date plus 59 days.</li>
-          <li><strong>15 calendar days</strong> — to update a UDIN against a form already submitted on the income-tax e-filing portal. CBDT press release on UDIN validation at the portal. Where the release does not say whether the submission date itself counts, this tool counts it, which is the earlier of the two readings.</li>
+          <li><strong>60 calendar days</strong> — to update a UDIN against a form already uploaded on the income-tax e-filing portal. ICAI FAQs on UDIN, 4th edition (updated 2 July 2024), Q55 and Q60. The upload day is day 0, as in the worked example "uploaded 29 September, update by 28 November". Before, 15 days (CBDT press release, 26 November 2020); a register saved with 15 keeps it and is told so.</li>
           <li><strong>48 hours</strong> — the portal's revocation window from the time of generation. ICAI announcement of 23 June 2023 (Council, 420th meeting).</li>
           <li><strong>1 February, 1 April and 1 July 2019</strong> — the phased dates from which a UDIN became mandatory for certificates, for GST and tax audit reports, and for all other audit, assurance and attestation functions. ICAI Council, 379th meeting of 17–18 December 2018.</li>
           <li><strong>18 characters</strong> — a UDIN is two digits of the year of generation, six digits of ICAI membership number and ten characters generated at random, documented as six letters then four digits.</li>

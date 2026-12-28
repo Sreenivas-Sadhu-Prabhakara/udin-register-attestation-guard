@@ -128,17 +128,17 @@ func TestAssessStages(t *testing.T) {
 			wantDeadline: "2019-04-01", wantDaysLeft: -2794, wantRule: RuleGeneration, wantNoFlags: true,
 		},
 		{
-			name: "the e-filing clock is the one that binds",
+			name: "uploaded on the day of signing: the 60 days from signing bind first",
 			entry: func() Entry {
 				e := assessEntry()
 				e.Category = CategoryGSTTaxAudit
-				e.DocumentType = "Form 3CB-3CD (tax audit report, section 44AB)"
-				e.SignedOn = MustDate(2026, 11, 20)
-				e.EFilingSubmittedOn = MustDate(2026, 11, 20)
+				e.DocumentType = "Form 3CB-3CD (tax audit report, section 44AB, FY 2025-26 and earlier)"
+				e.SignedOn = MustDate(2026, 9, 29)
+				e.EFilingSubmittedOn = MustDate(2026, 9, 29)
 				return e
 			}(),
 			wantStage: StageAwaiting, wantSeverity: SeverityWarn,
-			wantDeadline: "2026-12-04", wantDaysLeft: 10, wantRule: RuleEFiling, wantNoFlags: true,
+			wantDeadline: "2026-11-27", wantDaysLeft: 3, wantRule: RuleGeneration, wantNoFlags: true,
 		},
 		{
 			name: "a revoked UDIN on a document that is still out",
@@ -270,21 +270,30 @@ func TestAssessStages(t *testing.T) {
 func TestAssessShowsBothClocksWhenTheyDisagree(t *testing.T) {
 	e := assessEntry()
 	e.Category = CategoryGSTTaxAudit
-	e.SignedOn = MustDate(2026, 9, 10)
-	e.EFilingSubmittedOn = MustDate(2026, 9, 15)
+	e.SignedOn = MustDate(2026, 9, 29)
+	e.EFilingSubmittedOn = MustDate(2026, 9, 29)
 
+	// Day 57 after the upload: under the old 15 days this read "invalid";
+	// under the 60 days it is still curable.
 	got := Assess(e, DefaultSettings(), today)
-	if got.GenerationDeadline.String() != "2026-11-08" {
-		t.Fatalf("generation deadline = %s", got.GenerationDeadline)
+	if got.GenerationDeadline.String() != "2026-11-27" || got.EFilingDeadline.String() != "2026-11-28" {
+		t.Fatalf("deadlines = %s / %s", got.GenerationDeadline, got.EFilingDeadline)
 	}
-	if got.EFilingDeadline.String() != "2026-09-29" {
-		t.Fatalf("e-filing deadline = %s", got.EFilingDeadline)
+	if got.Deadline.String() != "2026-11-27" || got.DeadlineRule != RuleGeneration || got.Stage != StageAwaiting {
+		t.Fatalf("the binding deadline is %s by %q, stage %q", got.Deadline, got.DeadlineRule, got.Stage)
 	}
-	if got.Deadline.String() != "2026-09-29" || got.DeadlineRule != RuleEFiling {
-		t.Fatalf("the binding deadline is %s by %q", got.Deadline, got.DeadlineRule)
+	// The last day of the e-filing window and the first day after it.
+	if a := Assess(e, Settings{GenerationWindowDays: 90, EFilingWindowDays: 60, RevocationWindowHours: 48, WarnDays: 5}, MustDate(2026, 11, 28)); a.DeadlineRule != RuleEFiling || a.DaysLeft != 0 || a.Stage != StageAwaiting {
+		t.Fatalf("28 November is the last day: %+v", a)
 	}
-	if got.Stage != StageOverdue {
-		t.Fatalf("stage = %q, want %q: the e-filing window shut in September", got.Stage, StageOverdue)
+	if a := Assess(e, Settings{GenerationWindowDays: 90, EFilingWindowDays: 60, RevocationWindowHours: 48, WarnDays: 5}, MustDate(2026, 11, 29)); a.Stage != StageOverdue {
+		t.Fatalf("29 November is past the e-filing window: %+v", a)
+	}
+	// A firm that still has the old 15 days saved sees the e-filing clock bind.
+	old := DefaultSettings()
+	old.EFilingWindowDays = OldEFilingWindowDays
+	if a := Assess(e, old, today); a.Deadline.String() != "2026-10-14" || a.DeadlineRule != RuleEFiling || a.Stage != StageOverdue {
+		t.Fatalf("under a saved 15 days: %+v", a)
 	}
 
 	// Without a submission on the e-filing portal, only the ICAI clock runs.

@@ -55,31 +55,7 @@
 
   function dayCount(n) { return Math.abs(n) === 1 ? "1 day" : Math.abs(n) + " days"; }
 
-  /* ---------- theme ---------- */
-
-  function currentTheme() {
-    var set = document.documentElement.getAttribute("data-theme");
-    if (set) { return set; }
-    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  }
-
-  function paintThemeButton(button) {
-    var dark = currentTheme() === "dark";
-    text(button, dark ? "☀ Light" : "☾ Dark");
-    button.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
-  }
-
-  function wireTheme() {
-    var button = document.querySelector("[data-themer]");
-    if (!button) { return; }
-    paintThemeButton(button);
-    button.addEventListener("click", function () {
-      var next = currentTheme() === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      try { localStorage.setItem("omsme-theme", next); } catch (e) { /* private window */ }
-      paintThemeButton(button);
-    });
-  }
+  /* The Theme button is run by the shared assets/ui.js; wiring it here too toggled it twice per click. */
 
   /* ---------- summary tiles and filters ---------- */
 
@@ -582,6 +558,15 @@
     el("eFilingWindowDays").value = settings.eFilingWindowDays;
     el("revocationWindowHours").value = settings.revocationWindowHours;
     el("warnDays").value = settings.warnDays;
+    // A saved figure from the old rule is named, never changed behind the user's back.
+    var saved = state.settings.eFilingWindowDays, r = state.reference;
+    var stale = saved === r.oldEFilingWindowDays || saved === r.oldEFilingWindowDays + 1;
+    el("efiling-stale").hidden = !stale;
+    if (stale) {
+      text(el("efiling-stale-text"), "Your saved e-filing update window is " + saved + " days. That is the CBDT figure of 26 November 2020, this tool's default until 28 December 2026. ICAI's UDIN FAQs (4th edition, updated 2 July 2024) give " +
+        r.eFilingWindowDays + " calendar days from upload, so " + saved + " has been out of date since 2 July 2024 at the latest (the day the portal changed was not found). Until you change it, uploads look invalid weeks before they are.");
+      el("efiling-take").textContent = "Use " + r.eFilingWindowDays + " days and save";
+    }
   }
 
   function renderSources() {
@@ -776,6 +761,11 @@
       }).catch(function (err) { say(el("settings-error"), err.message); });
     });
 
+    el("efiling-take").addEventListener("click", function () {
+      el("eFilingWindowDays").value = state.reference.eFilingWindowDays;
+      el("settings-form").requestSubmit();
+    });
+
     el("reset-settings").addEventListener("click", function () {
       var r = state.reference;
       fillSettings({
@@ -808,7 +798,6 @@
     });
   }
 
-  wireTheme();
   loadState()
     .then(function () {
       wire();

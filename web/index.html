@@ -250,8 +250,12 @@
       </div>
       <div class="row2">
         <div class="field">
-          <label for="eFilingWindowDays">E-filing UDIN update, days from submission</label>
+          <label for="eFilingWindowDays">E-filing UDIN update, days from upload</label>
           <input type="number" id="eFilingWindowDays" min="1" max="365" required>
+          <div class="note" id="efiling-stale" hidden>
+            <p id="efiling-stale-text"></p>
+            <button class="btn ghost" type="button" id="efiling-take">Use 60 days and save</button>
+          </div>
         </div>
         <div class="field">
           <label for="revocationWindowHours">Portal revocation window, hours</label>

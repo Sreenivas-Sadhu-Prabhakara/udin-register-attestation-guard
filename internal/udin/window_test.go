@@ -12,8 +12,8 @@ func TestReferenceWindowsMatchTheirSources(t *testing.T) {
 	if DefaultGenerationWindowDays != 60 {
 		t.Fatalf("the generation window is %d days; the ICAI announcement of 17 September 2021 sets it at 60", DefaultGenerationWindowDays)
 	}
-	if DefaultEFilingWindowDays != 15 {
-		t.Fatalf("the e-filing update window is %d days; the CBDT press release sets it at 15", DefaultEFilingWindowDays)
+	if DefaultEFilingWindowDays != 60 || OldEFilingWindowDays != 15 {
+		t.Fatalf("the e-filing update window is %d days (old %d); ICAI's UDIN FAQs, 4th edition, give 60", DefaultEFilingWindowDays, OldEFilingWindowDays)
 	}
 	if DefaultRevocationWindowHours != 48 {
 		t.Fatalf("the revocation window is %d hours; the ICAI announcement of 23 June 2023 sets it at 48", DefaultRevocationWindowHours)
@@ -133,18 +133,18 @@ func TestWithinWindowAtTheBoundary(t *testing.T) {
 	}
 }
 
-func TestEFilingDeadlineIsTheShorterClock(t *testing.T) {
+func TestEFilingDeadlineCountsTheUploadDayAsDayZero(t *testing.T) {
 	cases := []struct {
 		name        string
 		submittedOn Date
 		window      int
 		want        string
 	}{
-		{name: "the usual case", submittedOn: MustDate(2026, 10, 31), window: 15, want: "2026-11-14"},
-		{name: "across a month end", submittedOn: MustDate(2026, 9, 30), window: 15, want: "2026-10-14"},
-		{name: "across a leap day", submittedOn: MustDate(2024, 2, 20), window: 15, want: "2024-03-05"},
-		{name: "the same dates in a common year", submittedOn: MustDate(2023, 2, 20), window: 15, want: "2023-03-06"},
-		{name: "the looser reading of the press release", submittedOn: MustDate(2026, 10, 31), window: 16, want: "2026-11-15"},
+		{name: "the worked example: uploaded 29 September", submittedOn: MustDate(2026, 9, 29), window: 60, want: "2026-11-28"},
+		{name: "across a year end", submittedOn: MustDate(2026, 10, 31), window: 60, want: "2026-12-30"},
+		{name: "across a leap day", submittedOn: MustDate(2024, 2, 20), window: 60, want: "2024-04-20"},
+		{name: "the same dates in a common year", submittedOn: MustDate(2023, 2, 20), window: 60, want: "2023-04-21"},
+		{name: "a firm that keeps the old 15 days", submittedOn: MustDate(2026, 10, 31), window: 15, want: "2026-11-15"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

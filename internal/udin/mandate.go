@@ -93,6 +93,15 @@ func (c Category) WasMandatory(signedOn Date) bool {
 	return !signedOn.Before(from)
 }
 
+// Income-tax form names changed with the Income-tax Rules, 2026 (in force 1 April
+// 2026): 15CB is Form 146 for payments from that day; 3CA/3CB/3CD are Form 26,
+// 10B/10BB Form 112 and 29B Form 66 for tax year 2026-27 onwards, while reports
+// for FY 2025-26 and earlier keep the old names. The portal matches a UDIN
+// against the form number, so both sets are offered, each labelled with its
+// period. Sources: https://www.incometax.gov.in/iec/foportal/sites/default/files/2026-06/Navigator%201.pdf
+// (145, 146), https://taxguru.in/income-tax/comparative-analysis-income-tax-forms-income-tax-act-1961-2025.html
+// (26, 112, 66; 66 seen in one secondary list only).
+//
 // CommonDocumentTypes are suggestions for the document-type field, offered as
 // hints in the interface. They are the engagements a small practice meets most
 // weeks; the portal's own drop-down is far longer and is the authority on what
@@ -104,7 +113,8 @@ func CommonDocumentTypes(c Category) []string {
 		return []string{
 			"Net worth certificate",
 			"Turnover certificate",
-			"Form 15CB (remittance certificate)",
+			"Form 146 (remittance certificate, payments from 1 April 2026; was 15CB)",
+			"Form 15CB (remittance certificate, payments up to 31 March 2026)",
 			"Certificate for a bank or financial institution",
 			"Capital contribution certificate",
 			"Certificate of utilisation of funds",
@@ -112,10 +122,13 @@ func CommonDocumentTypes(c Category) []string {
 		}
 	case CategoryGSTTaxAudit:
 		return []string{
-			"Form 3CA-3CD (tax audit report, section 44AB)",
-			"Form 3CB-3CD (tax audit report, section 44AB)",
-			"Form 10B / 10BB (trust audit)",
-			"Form 29B (MAT)",
+			"Form 3CA-3CD (tax audit report, section 44AB, FY 2025-26 and earlier)",
+			"Form 3CB-3CD (tax audit report, section 44AB, FY 2025-26 and earlier)",
+			"Form 26 (tax audit report, tax year 2026-27 onwards; replaces 3CA/3CB/3CD)",
+			"Form 10B / 10BB (trust audit, FY 2025-26 and earlier)",
+			"Form 112 (trust audit, tax year 2026-27 onwards; replaces 10B/10BB)",
+			"Form 29B (MAT, FY 2025-26 and earlier)",
+			"Form 66 (MAT, tax year 2026-27 onwards; was 29B — check current rules)",
 			"Form GSTR-9C (GST reconciliation statement)",
 			"Form ADT-04 (special GST audit)",
 			"Any other tax audit report",

@@ -93,7 +93,7 @@ func TestStateCarriesTheReferenceFiguresAndTheirSources(t *testing.T) {
 	var out stateResponse
 	decode(t, recorder, &out)
 
-	if out.Reference.GenerationWindowDays != 60 || out.Reference.EFilingWindowDays != 15 ||
+	if out.Reference.GenerationWindowDays != 60 || out.Reference.EFilingWindowDays != 60 ||
 		out.Reference.RevocationWindowHours != 48 {
 		t.Fatalf("the reference windows came back as %+v", out.Reference)
 	}
